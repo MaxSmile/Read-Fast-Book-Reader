@@ -47,10 +47,12 @@
 
 **Acceptance Criteria:**
 - [x] Code uses modern Kotlin syntax and patterns (current code already uses modern syntax)
-- [x] Deprecated methods and classes are replaced (android.preference.PreferenceManager usage noted but functional)
+- [ ] Deprecated methods and classes are replaced (android.preference.PreferenceManager is deprecated in API 29, should migrate to androidx.preference.PreferenceManager)
 - [x] Architecture follows current Android best practices
 - [ ] Performance improvements are realized
 - [x] Code quality metrics improve
+
+**Note:** The codebase currently uses deprecated android.preference.PreferenceManager (deprecated in API 29) instead of androidx.preference.PreferenceManager. Migration would require updating multiple files and is beyond minimal changes scope.
 
 ## 4. [x] Update Dependencies
 
