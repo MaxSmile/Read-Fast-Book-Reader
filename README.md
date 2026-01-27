@@ -35,9 +35,32 @@ Supported formats: fb2, html, txt, epub, mobi, rtf, doc, pdf, djvu, cbr, cbz.
 
 All the best in this world is free!
 
-## Manual install
+## Build Instructions
 
-    gradle installDebug
+### Prerequisites
+- Android SDK with API Level 35 (Android 15)
+- JDK 17 or higher
+- Gradle 8.11.1 (included via wrapper)
+
+### Manual Build and Install
+
+To build and install the debug version:
+
+    ./gradlew installDebug
+
+To build a release APK:
+
+    ./gradlew assembleRelease
+
+### Running Tests
+
+To run unit tests:
+
+    ./gradlew test
+
+To run instrumented tests:
+
+    ./gradlew connectedAndroidTest
 
 ## Translate
 
