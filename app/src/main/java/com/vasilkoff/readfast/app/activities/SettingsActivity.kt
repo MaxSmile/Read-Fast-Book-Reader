@@ -1,0 +1,110 @@
+package com.vasilkoff.readfast.activities
+
+import android.annotation.TargetApi
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.os.Build
+import android.os.Bundle
+import android.os.Parcelable
+import android.view.MenuItem
+import androidx.preference.PreferenceFragmentCompat
+import com.github.axet.androidlibrary.activities.AppCompatSettingsThemeActivity
+import com.github.axet.androidlibrary.preferences.RotatePreferenceCompat
+import com.github.axet.androidlibrary.preferences.StoragePathPreferenceCompat
+import com.vasilkoff.readfast.R
+import com.vasilkoff.readfast.activities.MainActivity
+import com.vasilkoff.readfast.app.BookApplication
+import com.vasilkoff.readfast.app.Storage
+
+class SettingsActivity : AppCompatSettingsThemeActivity() {
+    var storage: Storage? = null
+    override fun getAppTheme(): Int {
+        return BookApplication.getTheme(this, R.style.AppThemeLight, R.style.AppThemeDark)
+    }
+
+    override fun getAppThemeKey(): String {
+        return BookApplication.PREFERENCE_THEME
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        storage = Storage(this)
+        RotatePreferenceCompat.onCreate(this, BookApplication.PREFERENCE_ROTATE)
+        setupActionBar()
+        if (savedInstanceState == null && intent.getParcelableExtra<Parcelable?>(SAVE_INSTANCE_STATE) == null) showSettingsFragment(
+            GeneralPreferenceFragment()
+        )
+    }
+
+    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
+        super.onSharedPreferenceChanged(sharedPreferences, key)
+        if (key == BookApplication.PREFERENCE_STORAGE) storage!!.migrateLocalStorageDialog(this)
+    }
+
+    @TargetApi(Build.VERSION_CODES.HONEYCOMB)
+    class GeneralPreferenceFragment : PreferenceFragmentCompat() {
+        override fun onCreate(savedInstanceState: Bundle?) {
+            super.onCreate(savedInstanceState)
+            addPreferencesFromResource(R.xml.pref_general)
+            setHasOptionsMenu(true)
+            bindPreferenceSummaryToValue(findPreference(BookApplication.PREFERENCE_SCREENLOCK))
+            bindPreferenceSummaryToValue(findPreference(BookApplication.PREFERENCE_THEME))
+            bindPreferenceSummaryToValue(findPreference(BookApplication.PREFERENCE_VIEW_MODE))
+            val s =
+                findPreference(BookApplication.PREFERENCE_STORAGE) as StoragePathPreferenceCompat
+            s.setStorage(Storage(context))
+            s.setPermissionsDialog(this, Storage.PERMISSIONS_RW, RESULT_STORAGE)
+            if (Build.VERSION.SDK_INT >= 21) s.setStorageAccessFramework(this, RESULT_STORAGE)
+        }
+
+        override fun onCreatePreferences(savedInstanceState: Bundle, rootKey: String) {}
+        override fun onResume() {
+            super.onResume()
+            val r = findPreference(BookApplication.PREFERENCE_ROTATE) as RotatePreferenceCompat
+            r.onResume()
+        }
+
+        override fun onRequestPermissionsResult(
+            requestCode: Int,
+            permissions: Array<String>,
+            grantResults: IntArray
+        ) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+            val s =
+                findPreference(BookApplication.PREFERENCE_STORAGE) as StoragePathPreferenceCompat
+            when (requestCode) {
+                RESULT_STORAGE -> s.onRequestPermissionsResult(permissions, grantResults)
+            }
+        }
+
+        override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+            super.onActivityResult(requestCode, resultCode, data)
+            val s =
+                findPreference(BookApplication.PREFERENCE_STORAGE) as StoragePathPreferenceCompat
+            when (requestCode) {
+                RESULT_STORAGE -> s.onActivityResult(resultCode, data)
+            }
+        }
+
+        override fun onOptionsItemSelected(item: MenuItem): Boolean {
+            val id = item.itemId
+            if (id == android.R.id.home) {
+                val a: Activity? = activity
+                a!!.finish()
+                startActivity(Intent(activity, MainActivity::class.java))
+                return true
+            }
+            return super.onOptionsItemSelected(item)
+        }
+    }
+
+    companion object {
+        const val RESULT_STORAGE = 1
+        fun startActivity(context: Context) {
+            val intent = Intent(context, SettingsActivity::class.java)
+            context.startActivity(intent)
+        }
+    }
+}
