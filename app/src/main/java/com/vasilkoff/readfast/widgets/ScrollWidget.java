@@ -87,7 +87,7 @@ public class ScrollWidget extends RecyclerView implements ZLViewWidget {
                 progress = new FrameLayout(getContext());
 
                 progressBar = new ProgressBar(getContext()) {
-                    Handler handler = new Handler();
+                    final Handler handler = new Handler();
 
                     @Override
                     public void draw(Canvas canvas) {
@@ -326,9 +326,7 @@ public class ScrollWidget extends RecyclerView implements ZLViewWidget {
             boolean isCached(PageCursor c) {
                 if (cache == null || cache != c) // should be same 'cache' memory ref
                     return false;
-                if (bm == null)
-                    return false;
-                return true;
+                return bm != null;
             }
 
             void drawCache(Canvas draw) {
@@ -378,8 +376,7 @@ public class ScrollWidget extends RecyclerView implements ZLViewWidget {
                         return true;
                 }
                 if (end != null && p.end != null) {
-                    if (equals(end, p.end))
-                        return true;
+                    return equals(end, p.end);
                 }
                 return false;
             }
@@ -829,9 +826,7 @@ public class ScrollWidget extends RecyclerView implements ZLViewWidget {
         }
 
         public boolean onFilter(MotionEvent e) {
-            if (fb.app.BookTextView.mySelection.isEmpty())
-                return false;
-            return true;
+            return !fb.app.BookTextView.mySelection.isEmpty();
         }
 
         public boolean onTouchEvent(MotionEvent e) {
@@ -843,9 +838,7 @@ public class ScrollWidget extends RecyclerView implements ZLViewWidget {
                 return true;
             if (gestures.onTouchEvent(e))
                 return true;
-            if (onFilter(e))
-                return true;
-            return false;
+            return onFilter(e);
         }
     }
 
@@ -857,7 +850,7 @@ public class ScrollWidget extends RecyclerView implements ZLViewWidget {
 
         lm = new LinearLayoutManager(fb.getContext()) {
             int idley;
-            Runnable idle = new Runnable() {
+            final Runnable idle = new Runnable() {
                 @Override
                 public void run() {
                     if (idley >= 0) {
@@ -1272,7 +1265,7 @@ public class ScrollWidget extends RecyclerView implements ZLViewWidget {
                         offset = (int) (fb.scrollDelayed.getElementIndex() / pinfo.ratio * ratio);
                     }
                     for (Rect s : ss) {
-                        if (s.top <= offset && s.bottom >= offset || s.top > offset) {
+                        if (s.top > offset || s.bottom >= offset) {
                             scrollToPosition(i);
                             int screen = (int) ((s.top - offset) / ratio);
                             int off = info.src.get(s).top - screen;

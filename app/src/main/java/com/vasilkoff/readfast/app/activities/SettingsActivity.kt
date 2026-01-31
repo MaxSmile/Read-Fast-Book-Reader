@@ -1,4 +1,4 @@
-package com.vasilkoff.readfast.activities
+package com.vasilkoff.readfast.app.activities
 
 import android.annotation.TargetApi
 import android.app.Activity
@@ -14,7 +14,7 @@ import com.github.axet.androidlibrary.activities.AppCompatSettingsThemeActivity
 import com.github.axet.androidlibrary.preferences.RotatePreferenceCompat
 import com.github.axet.androidlibrary.preferences.StoragePathPreferenceCompat
 import com.vasilkoff.readfast.R
-import com.vasilkoff.readfast.activities.MainActivity
+import com.vasilkoff.readfast.app.activities.MainActivity
 import com.vasilkoff.readfast.app.BookApplication
 import com.vasilkoff.readfast.app.Storage
 

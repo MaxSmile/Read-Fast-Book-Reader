@@ -3,6 +3,8 @@ package com.vasilkoff.readfast.fragments
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Picture
+import android.graphics.drawable.PictureDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Process
@@ -37,8 +39,8 @@ import com.github.axet.androidlibrary.widgets.OpenFileDialog.EditTextDialog
 import com.github.axet.androidlibrary.widgets.SearchView
 import com.github.axet.androidlibrary.widgets.TextMax
 import com.vasilkoff.readfast.R
-import com.vasilkoff.readfast.activities.MainActivity
-import com.vasilkoff.readfast.activities.MainActivity.SearchListener
+import com.vasilkoff.readfast.app.activities.MainActivity
+import com.vasilkoff.readfast.app.activities.MainActivity.SearchListener
 import com.vasilkoff.readfast.app.BookApplication
 import com.vasilkoff.readfast.app.Storage
 import com.vasilkoff.readfast.app.Storage.FBook
@@ -82,13 +84,13 @@ class LibraryFragment : Fragment(), SearchListener {
             toolbar = v.findViewById(R.id.search_header_toolbar_parent)
             //searchpanel = v.findViewById(R.id.search_panel);
             searchtoolbar = v.findViewById<View>(R.id.search_header_toolbar) as LinearLayout
-            toolbar.setVisibility(View.GONE)
-            footer = inflater.inflate(R.layout.library_footer, null)
+            //toolbar.setVisibility(View.GONE)
+            val footer = inflater.inflate(R.layout.library_footer, null)
             footerButtons = footer.findViewById(R.id.search_footer_buttons)
             footerNext = footer.findViewById(R.id.search_footer_next)
             footerProgress = footer.findViewById(R.id.search_footer_progress)
             footerStop = footer.findViewById(R.id.search_footer_stop)
-            footerNext.setOnClickListener(View.OnClickListener { Log.d(TAG, "footer next") })
+            //footerNext.setOnClickListener(View.OnClickListener { Log.d(TAG, "footer next") })
             addFooterView(footer)
             updateGrid()
         }
@@ -287,7 +289,7 @@ class LibraryFragment : Fragment(), SearchListener {
                 downloadTask(b, convertView)
             } else {
                 downloadTaskClean(convertView)
-                downloadTaskUpdate(null, b, convertView)
+                //downloadTaskUpdate(null, b, convertView)
             }
         }
 
@@ -311,7 +313,8 @@ class LibraryFragment : Fragment(), SearchListener {
             } finally {
                 fbook?.close()
             }
-            return null
+            return BitmapFactory.decodeResource(context.resources,
+                R.drawable.library_rating_bg_round_light)
         }
 
         override fun downloadTaskUpdate(task: DownloadImageTask, item: Any, view: Any) {
@@ -460,7 +463,7 @@ class LibraryFragment : Fragment(), SearchListener {
         holder!!.create(v)
         holder!!.footer!!.visibility = View.GONE
         val main = activity as MainActivity?
-        main!!.toolbar.setTitle(R.string.app_name)
+        main!!.toolbar!!.setTitle(R.string.app_name)
         holder!!.grid!!.adapter = books
         holder!!.setOnItemClickListener { parent, view, position, id ->
             val b = books!!.getItem(position)
@@ -469,7 +472,7 @@ class LibraryFragment : Fragment(), SearchListener {
         holder!!.setOnItemLongClickListener { parent, view, position, id ->
             val b = books!!.getItem(position)
             val popup = PopupMenu(
-                context!!, view
+                requireContext(), view
             )
             popup.inflate(R.menu.bookitem_menu)
             popup.setOnMenuItemClickListener { item ->
@@ -508,7 +511,7 @@ class LibraryFragment : Fragment(), SearchListener {
                 }
                 if (item.itemId == R.id.action_delete) {
                     val builder = AlertDialog.Builder(
-                        context!!
+                        requireContext()
                     )
                     builder.setTitle(R.string.book_delete)
                     builder.setMessage("R.string.are_you_sure")
@@ -531,14 +534,6 @@ class LibraryFragment : Fragment(), SearchListener {
         super.onStart()
         val main = activity as MainActivity?
         main!!.setFullscreen(false)
-    }
-
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
-    }
-
-    override fun onDetach() {
-        super.onDetach()
     }
 
     override fun onDestroy() {
@@ -564,11 +559,11 @@ class LibraryFragment : Fragment(), SearchListener {
         val shared = PreferenceManager.getDefaultSharedPreferences(
             context
         )
-        val selected = context!!.resources.getIdentifier(
+        val selected = requireContext().resources.getIdentifier(
             shared.getString(
                 BookApplication.PREFERENCE_SORT,
-                context!!.resources.getResourceEntryName(R.id.sort_add_ask)
-            ), "id", context!!.packageName
+                requireContext().resources.getResourceEntryName(R.id.sort_add_ask)
+            ), "id", requireContext().packageName
         )
         val sorts = sort.subMenu
         for (i in 0 until sorts!!.size()) {
@@ -601,7 +596,7 @@ class LibraryFragment : Fragment(), SearchListener {
         if (id == R.id.sort_add_ask || id == R.id.sort_add_desc || id == R.id.sort_name_ask || id == R.id.sort_name_desc || id == R.id.sort_open_ask || id == R.id.sort_open_desc) {
             shared.edit().putString(
                 BookApplication.PREFERENCE_SORT,
-                context!!.resources.getResourceEntryName(item.itemId)
+                requireContext().resources.getResourceEntryName(item.itemId)
             ).commit()
             books!!.sort()
             invalidateOptionsMenu!!.run()
@@ -629,30 +624,31 @@ class LibraryFragment : Fragment(), SearchListener {
         return super.onOptionsItemSelected(item)
     }
 
-    override fun search(s: String) {
-        books!!.filter = s
-        books!!.refresh()
-        lastSearch = books!!.filter!!
+//    override fun search(s: String) {
+//        books!!.filter = s
+//        books!!.refresh()
+//        lastSearch = books!!.filter!!
+//    }
+
+    override val hint: String
+        get() = TODO("Not yet implemented")
+
+    override fun search(s: String?) {
+        TODO("Not yet implemented")
     }
 
     override fun searchClose() {
         search("")
     }
 
-    override fun getHint(): String {
-        return getString(R.string.search_local)
-    }
-
-    override fun onViewStateRestored(savedInstanceState: Bundle?) {
-        super.onViewStateRestored(savedInstanceState)
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-    }
+//    override fun getHint(): String {
+//        return getString(R.string.search_local)
+//    }
 
     companion object {
+        @JvmField
         val TAG = LibraryFragment::class.java.simpleName
+        @JvmStatic
         fun newInstance(): LibraryFragment {
             val fragment = LibraryFragment()
             val args = Bundle()

@@ -10,6 +10,14 @@ import com.github.axet.androidlibrary.app.MainApplication;
 
 import org.geometerplus.zlibrary.ui.android.library.ZLAndroidApplication;
 
+/**
+ *  Application class
+ *  @see MainApplication
+ *  @author vasilkoff
+ *  @since 0.1
+ *  @version 0.1
+ *
+ */
 public class BookApplication extends MainApplication {
     public static String PREFERENCE_THEME = "theme";
     public static String PREFERENCE_FONTFAMILY_FBREADER = "fontfamily_fb";

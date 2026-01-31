@@ -948,6 +948,7 @@ class PDFPlugin(info: Storage.Info?) : BuiltinFormatPlugin(info, EXT), Plugin {
     companion object {
         var TAG = PDFPlugin::class.java.simpleName
         const val EXT = "pdf"
+        @JvmStatic
         fun create(info: Storage.Info): PDFPlugin {
             if (Config.natives) {
                 Natives.loadLibraries(info.context, "modpdfium", "pdfiumjni")

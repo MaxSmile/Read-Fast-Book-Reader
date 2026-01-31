@@ -943,7 +943,7 @@ public class Storage extends com.github.axet.androidlibrary.app.Storage {
                 });
                 if (ff != null) {
                     for (File k : ff) {
-                        if (!getExt(k).toLowerCase().equals(JSON_EXT))
+                        if (!getExt(k).equalsIgnoreCase(JSON_EXT))
                             k.delete();
                     }
                 }
@@ -1331,8 +1331,10 @@ public class Storage extends com.github.axet.androidlibrary.app.Storage {
             else {
                 FileTypeDetector.Detector[] dd = supported();
                 for (FileTypeDetector.Detector d : dd) {
-                    if (e.equals(d.ext))
+                    if (e.equals(d.ext)) {
                         m = true;
+                        break;
+                    }
                 }
             }
             if (m)

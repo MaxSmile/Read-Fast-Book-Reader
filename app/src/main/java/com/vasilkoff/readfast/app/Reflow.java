@@ -313,7 +313,7 @@ public class Reflow {
             Rect k = kk[i];
             drawRect(canvas, k, paint);
 
-            String t = "" + i;
+            String t = String.valueOf(i);
 
             int size = 0;
             Rect bounds = new Rect();

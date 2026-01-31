@@ -1,4 +1,4 @@
-package com.vasilkoff.readfast.activities
+package com.vasilkoff.readfast.app.activities
 
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver

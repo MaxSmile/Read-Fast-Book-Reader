@@ -750,7 +750,7 @@ public class FBReaderView extends RelativeLayout {
         public void pinchOpen(int page, Rect v) {
             Bitmap bm = fb.pluginview.render(v.width(), v.height(), page);
             pinch = new PinchView(context, v, bm) {
-                public int clip;
+                public final int clip;
 
                 {
                     if (fb.widget instanceof ScrollWidget)
@@ -1750,7 +1750,6 @@ public class FBReaderView extends RelativeLayout {
                                     }
                                     if (widget instanceof PagerWidget) {
                                         ((PagerWidget) widget).searchPage(page);
-                                        return;
                                     }
                                 }
                             });
@@ -1783,7 +1782,6 @@ public class FBReaderView extends RelativeLayout {
                                     }
                                     if (widget instanceof PagerWidget) {
                                         ((PagerWidget) widget).searchPage(page);
-                                        return;
                                     }
                                 }
                             });

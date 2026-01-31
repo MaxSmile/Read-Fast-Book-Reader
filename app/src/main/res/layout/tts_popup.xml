@@ -5,7 +5,7 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center"
-    tools:context="com.vasilkoff.readfast.activities.MainActivity">
+    tools:context="com.vasilkoff.readfast.app.activities.MainActivity">
 
     <ImageView
         android:id="@+id/tts_left"

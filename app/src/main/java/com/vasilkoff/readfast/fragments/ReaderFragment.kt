@@ -2,8 +2,6 @@ package com.vasilkoff.readfast.fragments
 
 import android.app.Activity
 import android.content.BroadcastReceiver
-import android.content.DialogInterface.OnShowListener
-import android.content.Intent
 import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import android.content.res.Configuration
@@ -14,7 +12,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.preference.PreferenceManager
 import android.util.Log
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.Menu
@@ -26,20 +23,17 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.MenuItemCompat
-import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import com.github.axet.androidlibrary.preferences.ScreenlockPreference
 import com.github.axet.androidlibrary.widgets.ErrorDialog
 import com.github.axet.androidlibrary.widgets.InvalidateOptionsMenuCompat
-import com.github.axet.androidlibrary.widgets.PopupWindowCompat
-import com.github.axet.androidlibrary.widgets.ThemeUtils
 import com.github.axet.androidlibrary.widgets.TreeListView
 import com.github.axet.androidlibrary.widgets.TreeRecyclerView
 import com.vasilkoff.readfast.R
-import com.vasilkoff.readfast.activities.FullscreenActivity.FullscreenListener
-import com.vasilkoff.readfast.activities.MainActivity
-import com.vasilkoff.readfast.activities.MainActivity.OnBackPressed
-import com.vasilkoff.readfast.activities.MainActivity.SearchListener
+import com.vasilkoff.readfast.app.activities.FullscreenActivity.FullscreenListener
+import com.vasilkoff.readfast.app.activities.MainActivity
+import com.vasilkoff.readfast.app.activities.MainActivity.OnBackPressed
+import com.vasilkoff.readfast.app.activities.MainActivity.SearchListener
 import com.vasilkoff.readfast.app.BookApplication
 import com.vasilkoff.readfast.app.ComicsPlugin.ComicsView
 import com.vasilkoff.readfast.app.Storage
@@ -172,10 +166,6 @@ class ReaderFragment : Fragment(), SearchListener, OnSharedPreferenceChangeListe
         shared.registerOnSharedPreferenceChangeListener(this)
     }
 
-    override fun onStart() {
-        super.onStart()
-    }
-
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
@@ -212,10 +202,10 @@ class ReaderFragment : Fragment(), SearchListener, OnSharedPreferenceChangeListe
         val shared = PreferenceManager.getDefaultSharedPreferences(context)
         val mode = shared.getString(BookApplication.PREFERENCE_VIEW_MODE, "")
         fb!!.setWidget(if (mode == Widgets.CONTINUOUS.toString()) Widgets.CONTINUOUS else Widgets.PAGING)
-        fb!!.setWindow(activity!!.window)
+        fb!!.setWindow(requireActivity().window)
         fb!!.setActivity(activity)
-        val uri = arguments!!.getParcelable<Uri>("uri")
-        val pos = arguments!!.getParcelable<ZLTextIndexPosition>("pos")
+        val uri = requireArguments().getParcelable<Uri>("uri")
+        val pos = requireArguments().getParcelable<ZLTextIndexPosition>("pos")
         try {
             book = storage!!.load(uri)
             fbook = storage!!.read(book)
@@ -227,7 +217,7 @@ class ReaderFragment : Fragment(), SearchListener, OnSharedPreferenceChangeListe
             return v // ignore post called
         }
         handler.post(Runnable {
-            if (activity!!.isFinishing) return@Runnable
+            if (requireActivity().isFinishing) return@Runnable
             updateToolbar() // update toolbar after page been drawn to detect RTL
             fb!!.showControls() //  update toolbar after page been drawn, getWidth() == 0
         })
@@ -238,31 +228,12 @@ class ReaderFragment : Fragment(), SearchListener, OnSharedPreferenceChangeListe
         if (invalidateOptionsMenu != null) invalidateOptionsMenu!!.run()
     }
 
-    override fun onResume() {
-        super.onResume()
-        //        ScreenlockPreference.onResume(getActivity(), BookApplication.PREFERENCE_SCREENLOCK);
-//
-//        battery = new BroadcastReceiver() {
-//            public void onReceive(Context context, Intent intent) {
-//                int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-//                int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
-//                fb.battery = level * 100 / scale;
-//                fb.invalidateFooter();
-//            }
-//        };
-//        battery.onReceive(getContext(), getContext().registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
-//
-//        time.run();
-
-//        updateTheme(); // MainActivity.restartActivity() not called when double change while ReaderFragment active
-    }
-
     override fun onPause() {
         super.onPause()
         savePosition()
         ScreenlockPreference.onPause(activity, BookApplication.PREFERENCE_SCREENLOCK)
         if (battery != null) {
-            context!!.unregisterReceiver(battery)
+            requireContext().unregisterReceiver(battery)
             battery = null
         }
         handler.removeCallbacks(time)
@@ -338,160 +309,6 @@ class ReaderFragment : Fragment(), SearchListener, OnSharedPreferenceChangeListe
         ScreenlockPreference.onUserInteraction(activity, BookApplication.PREFERENCE_SCREENLOCK)
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (fontsPopup != null) {
-            fontsPopup!!.dismiss()
-            fontsPopup = null
-        }
-        val id = item.itemId
-        if (id == R.id.action_toc) {
-            showTOC()
-            return true
-        }
-        if (id == R.id.action_bm) {
-            val dialog: BookmarksDialog = object : BookmarksDialog(context) {
-                override fun onSelected(b: Storage.Bookmark) {
-                    fb!!.gotoPosition(ZLTextIndexPosition(b.start, b.end))
-                }
-
-                override fun onSave(bm: Storage.Bookmark) {
-                    fb!!.bookmarksUpdate()
-                    savePosition()
-                }
-
-                override fun onDelete(bm: Storage.Bookmark) {
-                    var i = book!!.info.bookmarks.indexOf(bm)
-                    book!!.info.bookmarks.removeAt(i)
-                    i = fb!!.book.info.bookmarks.indexOf(bm)
-                    fb!!.book.info.bookmarks.removeAt(i)
-                    fb!!.bookmarksUpdate()
-                    savePosition()
-                }
-            }
-            dialog.load(fb!!.book.info.bookmarks)
-            dialog.show()
-            return true
-        }
-        if (id == R.id.action_reflow) {
-            fb!!.isReflow = !fb!!.isReflow
-            updateToolbar()
-        }
-        if (id == R.id.action_debug) {
-            fb!!.pluginview.reflowDebug = !fb!!.pluginview.reflowDebug
-            if (fb!!.pluginview.reflowDebug) {
-                fb!!.pluginview.reflow = true
-                fb!!.setWidget(Widgets.PAGING)
-            }
-            fb!!.reset()
-            updateToolbar()
-        }
-        if (id == R.id.action_fontsize) {
-            if (fb!!.pluginview == null) {
-                fontsPopup = object : FontsPopup(context, BookApplication.from(context).ttf) {
-                    override fun setFont(f: String) {
-                        val shared = PreferenceManager.getDefaultSharedPreferences(
-                            context
-                        )
-                        val edit = shared.edit()
-                        edit.putString(BookApplication.PREFERENCE_FONTFAMILY_FBREADER, f)
-                        edit.apply()
-                        fb!!.setFontFB(f)
-                        updateToolbar()
-                    }
-
-                    override fun setFontsize(f: Int) {
-                        val shared = PreferenceManager.getDefaultSharedPreferences(
-                            context
-                        )
-                        val edit = shared.edit()
-                        edit.putInt(BookApplication.PREFERENCE_FONTSIZE_FBREADER, f)
-                        edit.apply()
-                        fb!!.fontsizeFB = f
-                        updateToolbar()
-                    }
-
-                    override fun setIgnoreEmbeddedFonts(f: Boolean) {
-                        val shared = PreferenceManager.getDefaultSharedPreferences(
-                            context
-                        )
-                        val edit = shared.edit()
-                        edit.putBoolean(BookApplication.PREFERENCE_IGNORE_EMBEDDED_FONTS, f)
-                        edit.apply()
-                        fb!!.ignoreCssFonts = f
-                        updateToolbar()
-                    }
-
-                    override fun updateFontsize(f: Int) {
-                        fontsizepopup_text.text = Integer.toString(f)
-                    }
-                }
-                fontsPopup.fragment = this
-                fontsPopup.code = RESULT_FONTS
-                fontsPopup.loadFonts()
-                fontsPopup.fonts.select(fb!!.app.ViewOptions.textStyleCollection.baseStyle.FontFamilyOption.value)
-                fontsPopup.ignore_embedded_fonts.isChecked = fb!!.ignoreCssFonts
-                fontsPopup.fontsList.scrollToPosition(fontsPopup.fonts.selected)
-                fontsPopup.updateFontsize(FONT_START, FONT_END, fb!!.fontsizeFB)
-            } else {
-                fontsPopup = object : FontsPopup(context, BookApplication.from(context).ttf) {
-                    override fun setFontsize(f: Int) {
-                        val p = f / 10f
-                        val shared = PreferenceManager.getDefaultSharedPreferences(
-                            context
-                        )
-                        val editor = shared.edit()
-                        editor.putFloat(BookApplication.PREFERENCE_FONTSIZE_REFLOW, p)
-                        editor.apply()
-                        fb!!.setFontsizeReflow(p)
-                        updateToolbar()
-                    }
-
-                    override fun updateFontsize(f: Int) {
-                        fontsizepopup_text.text = String.format("%.1f", f / 10f)
-                    }
-                }
-                fontsPopup.fontsFrame.visibility = View.GONE
-                fontsPopup.updateFontsize(REFLOW_START, REFLOW_END, (fontsizeReflow * 10).toInt())
-            }
-            var v = MenuItemCompat.getActionView(item)
-            if (v == null || !ViewCompat.isAttachedToWindow(v)) v = getOverflowMenuButton(
-                activity
-            )
-            PopupWindowCompat.showAsTooltip(
-                fontsPopup, v, Gravity.BOTTOM,
-                ThemeUtils.getThemeColor(
-                    context,
-                    androidx.appcompat.R.attr.colorAccent
-                ),  // v has overflow ThemedContext
-                ThemeUtils.dp2px(context, 300f)
-            )
-        }
-        if (id == R.id.action_rtl) {
-            fb!!.app.BookTextView.rtlMode = !fb!!.app.BookTextView.rtlMode
-            fb!!.reset()
-            updateToolbar()
-        }
-        if (id == R.id.action_mode) {
-            val m = if (fb!!.widget is ScrollWidget) Widgets.PAGING else Widgets.CONTINUOUS
-            val shared = PreferenceManager.getDefaultSharedPreferences(context)
-            val edit = shared.edit()
-            edit.putString(BookApplication.PREFERENCE_VIEW_MODE, m.toString())
-            edit.apply()
-            fb!!.setWidget(m)
-            fb!!.reset()
-            updateToolbar()
-        }
-        if (id == R.id.action_tts) {
-            if (fb!!.tts != null) {
-                fb!!.tts.dismiss()
-                fb!!.tts = null
-            } else {
-                fb!!.ttsOpen()
-            }
-        }
-        return super.onOptionsItemSelected(item)
-    }
-
     fun updateTheme() {
         fb!!.updateTheme()
     }
@@ -530,7 +347,7 @@ class ReaderFragment : Fragment(), SearchListener, OnSharedPreferenceChangeListe
         homeMenu.setVisible(false)
         sort.setVisible(false)
         tocMenu.setVisible(fb!!.app.Model != null && fb!!.app.Model.TOCTree != null && fb!!.app.Model.TOCTree.hasChildren())
-        searchMenu.setVisible(search)
+        //searchMenu.setVisible(search)
         reflow.setVisible(fb!!.pluginview != null && fb!!.pluginview !is ComicsView)
 
 //        if (BuildConfig.DEBUG && fb.pluginview != null && !(fb.pluginview instanceof ComicsPlugin.ComicsView))
@@ -569,27 +386,34 @@ class ReaderFragment : Fragment(), SearchListener, OnSharedPreferenceChangeListe
     }
 
     fun showTOC() {
-        val builder = AlertDialog.Builder(
-            context!!
-        )
-        val current = fb!!.app.currentTOCElement
-        val a: TOCAdapter = TOCAdapter(
-            fb!!.app.Model.TOCTree.subtrees(), current
-        )
-        val tree = TreeRecyclerView(context)
-        tree.adapter = a
-        builder.setView(tree)
-        builder.setPositiveButton(android.R.string.cancel) { dialog, which -> }
-        tocdialog = builder.create()
-        tocdialog.setOnShowListener(OnShowListener {
-            val i = a.getCurrent() - 1
-            if (i > 0) tree.setSelection(i)
-        })
-        tocdialog.show()
+//        val builder = AlertDialog.Builder(
+//            context!!
+//        )
+//        val current = fb!!.app.currentTOCElement
+//        val a: TOCAdapter = TOCAdapter(
+//            fb!!.app.Model.TOCTree.subtrees(), current
+//        )
+//        val tree = TreeRecyclerView(context)
+//        tree.adapter = a
+//        builder.setView(tree)
+//        builder.setPositiveButton(android.R.string.cancel) { dialog, which -> }
+//        tocdialog = builder.create()
+//        tocdialog.setOnShowListener(OnShowListener {
+//            val i = a.getCurrent() - 1
+//            if (i > 0) tree.setSelection(i)
+//        })
+//        tocdialog.show()
     }
 
-    override fun search(s: String) {
-        fb!!.app.runAction(ActionCode.SEARCH, s)
+//     override fun search(s: String?) {
+//        fb!!.app.runAction(ActionCode.SEARCH, s)
+//    }
+
+    override val hint: String
+        get() = TODO("Not yet implemented")
+
+    override fun search(s: String?) {
+        TODO("Not yet implemented")
     }
 
     override fun searchClose() {
@@ -606,16 +430,12 @@ class ReaderFragment : Fragment(), SearchListener, OnSharedPreferenceChangeListe
         }
     }
 
-    override fun getHint(): String {
-        return getString(R.string.search_book)
-    }
+//    fun getHint(): String {
+//        return getString(R.string.search_book)
+//    }
 
     override fun onFullscreenChanged(f: Boolean) {
         fb!!.onConfigurationChanged(null)
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
     }
 
     fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -630,9 +450,10 @@ class ReaderFragment : Fragment(), SearchListener, OnSharedPreferenceChangeListe
         return false
     }
 
+    // TODO: looks weird
     fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) return true
-        return if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) true else false
+        return keyCode == KeyEvent.KEYCODE_VOLUME_UP
     }
 
     override fun onBackPressed(): Boolean {
@@ -643,14 +464,15 @@ class ReaderFragment : Fragment(), SearchListener, OnSharedPreferenceChangeListe
         return false
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent) {
-        if (fontsPopup != null && fontsPopup!!.choicer != null) fontsPopup!!.choicer.onActivityResult(
-            resultCode,
-            data
-        )
-    }
+//    fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent) {
+//        if (fontsPopup != null && fontsPopup!!.choicer != null) fontsPopup!!.choicer.onActivityResult(
+//            resultCode,
+//            data
+//        )
+//    }
 
     companion object {
+        @JvmField
         val TAG = ReaderFragment::class.java.simpleName
         const val FONT_START = 15
         const val FONT_END = 100
@@ -673,6 +495,7 @@ class ReaderFragment : Fragment(), SearchListener, OnSharedPreferenceChangeListe
             return null
         }
 
+        @JvmStatic
         fun newInstance(uri: Uri?): ReaderFragment {
             val fragment = ReaderFragment()
             val args = Bundle()
@@ -681,6 +504,7 @@ class ReaderFragment : Fragment(), SearchListener, OnSharedPreferenceChangeListe
             return fragment
         }
 
+        @JvmStatic
         fun newInstance(uri: Uri?, pos: ZLTextIndexPosition?): ReaderFragment {
             val fragment = ReaderFragment()
             val args = Bundle()
